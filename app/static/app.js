@@ -66,14 +66,14 @@ function drawHistory() {
   $("history-wrap").hidden = rows.length === 0;
   const tbody = $("history-body");
   tbody.replaceChildren();
-  for (const row of rows) {
+  for (const [i, row] of rows.entries()) {
     const tr = document.createElement("tr");
     const { date, time } = formatMoment(row.created_at);
     const info = severityInfo(row.severity);
-    [row.id, date, time, row.description].forEach((text, i) => {
+    [(state.page - 1) * PAGE_SIZE + i + 1, date, time, row.description].forEach((text, j) => {
       const td = document.createElement("td");
       td.textContent = String(text);
-      if (i === 3) td.className = "desc";
+      if (j === 3) td.className = "desc";
       tr.appendChild(td);
     });
     const sev = document.createElement("td");
