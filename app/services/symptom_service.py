@@ -5,9 +5,10 @@ import io
 import sqlite3
 from datetime import UTC, datetime, timedelta
 
+from openpyxl import Workbook
+
 from app.repositories import symptom_repository as repo
 from app.schemas import SymptomCreate
-from openpyxl import Workbook
 
 PERIOD_DAYS = 30
 TIMESTAMP_FORMAT = "%Y-%m-%dT%H:%M:%S.%fZ"  # fixed width, microsecond precision, UTC
@@ -93,6 +94,7 @@ def build_csv(rows: list[dict]) -> str:
             ]
         )
     return buffer.getvalue()
+
 
 def build_xlsx(rows: list[dict]) -> bytes:
     """Render history rows as an .xlsx workbook (formula-injection neutralized)."""

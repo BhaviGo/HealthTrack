@@ -71,6 +71,7 @@ def export_symptoms(request: Request, patient_id: str = PatientPath) -> Response
         headers={"Content-Disposition": f'attachment; filename="healthtrack_{patient_id}.csv"'},
     )
 
+
 @router.get("/export.xlsx", summary="Download symptom history as Excel", responses=_errors)
 def export_symptoms_xlsx(request: Request, patient_id: str = PatientPath) -> Response:
     """Return the patient's history (oldest first) as an .xlsx attachment."""
