@@ -73,17 +73,30 @@
     </div>
 
     <section class="panel" aria-labelledby="history-title">
-      <h2 id="history-title">Symptom history</h2>
-      <p class="sub">Oldest first, newest at the bottom. Times are UTC.</p>
-      <button type="button" id="export-btn" class="btn btn-secondary">Download Excel</button>      <p id="history-loading" class="empty">Loading history…</p>
-      <p id="history-empty" class="empty" hidden>Nothing logged yet. Use the form to add your first symptom.</p>
-      <div class="table-scroll" id="history-wrap" hidden>
-        <table>
-          <thead><tr><th>#</th><th>Date (UTC)</th><th>Time (UTC)</th><th>Symptom</th><th>Severity</th></tr></thead>
-          <tbody id="history-body"></tbody>
-        </table>
-      </div>
-    </section>
+  <h2 id="history-title">Symptom history</h2>
+  <p class="sub">Oldest first, newest on the last page. <span id="tz-note">Times shown in UTC.</span> Chart days are always UTC.</p>
+  <div class="history-tools">
+    <button type="button" id="export-btn" class="btn btn-secondary">Download Excel</button>
+    <label for="tz-select">Show times in</label>
+    <select id="tz-select">
+      <option value="utc">UTC</option>
+      <option value="local">My local time</option>
+    </select>
+  </div>
+  <p id="history-loading" class="empty">Loading history…</p>
+  <p id="history-empty" class="empty" hidden>Nothing logged yet. Use the form to add your first symptom.</p>
+  <div class="table-scroll" id="history-wrap" hidden>
+    <table>
+      <thead><tr><th>#</th><th id="th-date">Date (UTC)</th><th id="th-time">Time (UTC)</th><th>Symptom</th><th>Severity</th></tr></thead>
+      <tbody id="history-body"></tbody>
+    </table>
+  </div>
+  <div class="pager" id="pager" hidden>
+    <button type="button" id="prev-page" class="btn btn-secondary">Previous</button>
+    <span id="page-label"></span>
+    <button type="button" id="next-page" class="btn btn-secondary">Next</button>
+  </div>
+</section>
   </main>
 
   <footer>HealthTrack is a demonstration symptom-tracking application and does not provide medical diagnosis or treatment recommendations.</footer>

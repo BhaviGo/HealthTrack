@@ -65,3 +65,8 @@ footer { text-align: center; color: var(--muted); font-size: .85rem; padding: 1.
 
 .btn-secondary { background: var(--surface); color: var(--teal-dark); border: 1px solid var(--teal); text-decoration: none; margin-bottom: .75rem; }
 .btn-secondary:hover { background: var(--teal-soft); }
+.history-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-bottom: .75rem; }
+.history-tools label { margin: 0; font-size: .9rem; }
+.history-tools select { padding: .35rem .5rem; border: 1px solid var(--line); border-radius: 6px; font: inherit; background: #fff; color: var(--ink); }
+.history-tools .btn-secondary, .pager .btn-secondary { margin-bottom: 0; }
+.pager { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 1rem; margin-top: .9rem; font-size: .9rem; }

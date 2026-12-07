@@ -9,11 +9,13 @@ Patients forget details between appointments. HealthTrack gives them a simple, t
 - Strict-validated REST API (create, history, 30-day trends) on FastAPI + SQLite
 - Responsive vanilla-JS dashboard: summary cards, form with live counter, Chart.js line chart with gaps for missing days, history table
 - Separate handling of submit vs refresh failures, duplicate-click protection, retry control
-- CSV export of a patient's history (formula-injection safe)
-- Seed script with synthetic data, Pytest tests, Ruff, GitHub Actions workflow
+- Export of a patient's history as CSV and Excel (.xlsx), both formula-injection safe
+- Paginated history table (10 rows per page, newest page shown first)
+- UTC / local-time toggle for the history table (chart stays in UTC)
+- Seed script with synthetic data, Pytest tests, Playwright browser tests, Ruff, GitHub Actions workflow
 
 ## Stack
-Python 3.12, FastAPI, Uvicorn, Pydantic v2, `sqlite3`; HTML/CSS/vanilla JS, Chart.js 4.4.7 (bundled, MIT licence in `app/static/vendor/`); Pytest + TestClient + HTTPX; Ruff.
+Python 3.12, FastAPI, Uvicorn, Pydantic v2, `sqlite3`, openpyxl (Excel export); HTML/CSS/vanilla JS, Chart.js 4.4.7 (bundled, MIT licence in `app/static/vendor/`); Pytest + TestClient + HTTPX; Playwright (browser tests);Ruff.
 
 ## Architecture
 ```mermaid
@@ -30,7 +32,7 @@ Walkthrough notes: [docs/architecture.md](docs/architecture.md).
 [sql/schema.sql](sql/schema.sql): `symptom_logs(id, patient_id, description, severity, created_at)` with CHECK constraints (description 1–500 after trim, integer severity 1–10) and index `idx_patient_timestamp(patient_id, created_at, id)`.
 
 ## Folder structure
-`app/` (main, config, database, schemas, routes/, services/, repositories/, static/) · `sql/` · `scripts/seed_data.py` · `tests/` · `docs/` · `.github/workflows/ci.yml`
+`app/` (main, config, database, schemas, routes/, services/, repositories/, static/) · `sql/` · `scripts/seed_data.py` · `tests/` · `e2e/` (Playwright) · `docs/` · `.github/workflows/ci.yml`
 
 ## Setup (Windows / VS Code, PowerShell)
 ```powershell
@@ -53,6 +55,7 @@ Seeding is idempotent: if PAT001 or PAT002 already has logs the script does noth
 | GET | `/api/patients/{id}/symptoms` | 200 array, `ORDER BY created_at ASC, id ASC` |
 | GET | `/api/patients/{id}/symptoms/trends` | 200, exactly 30 UTC days, `null` for empty days |
 | GET | `/api/patients/{id}/symptoms/export` | 200 CSV attachment (patient_id, description, severity, timestamp_utc) |
+| GET | `/api/patients/{id}/symptoms/export.xlsx` | 200 Excel attachment, same columns as the CSV |
 | GET | `/health` | `{"status":"ok"}` |
 
 ```bash
@@ -68,6 +71,13 @@ python -m pytest -v
 ruff check .
 ruff format --check .
 ```
+
+Browser tests (Playwright) live in `e2e/`. They start their own server with a temporary database and are **not** run in CI:
+```powershell
+pip install -r requirements-e2e.txt
+python -m playwright install chromium
+python -m pytest e2e -v
+```
 Manual frontend checklist: [docs/testing.md](docs/testing.md).
 
 ## Key decisions (why)
@@ -82,15 +92,17 @@ Manual frontend checklist: [docs/testing.md](docs/testing.md).
 - **`null` for empty days**: 0 is outside the 1–10 scale and would imply a reading; Chart.js `spanGaps:false` draws a gap.
 - **Isolated tests**: temp database and fake clock per test; no sleeps.
 - **Connection per request**: no sharing across threads; always closed in `finally`.
+- **Optional limit/offset paging**: the history endpoint still returns every row when no parameters are given, so the original contract holds. `X-Total-Count` lets the UI show "Page X of Y" without changing the array response. The UI opens on the last page so the newest entries are visible.
+- **Local-time toggle only affects the table**: the server groups chart days by UTC date, so the chart and summary stay UTC and are labelled that way. Converting them would mean re-bucketing days by the viewer's timezone.
 
 ## Security and privacy
 Parameterized SQL, strict validation, DB constraints, `textContent` rendering, 4 KB body cap (Content-Length based; chunked bodies are not capped here), generic 500s, no descriptions in logs or error bodies, DB outside the static dir and git-ignored, same-origin only. **Filtering by patient ID is not authorization**: anyone who knows an ID can read that history. A real system needs authentication, object-level authorization, encryption, auditing and healthcare-privacy compliance. Local demo only.
 
 ## Known limitations
-No authentication; no pagination; body cap relies on Content-Length; CSV has no UTF-8 BOM, so Excel may mis-display non-ASCII characters unless imported as UTF-8; no automated browser tests; UTC-only display; `/docs` needs internet for its assets.
+No authentication; body cap relies on Content-Length; the CSV has no UTF-8 BOM, so Excel may mis-display non-ASCII characters when opening it (the .xlsx export avoids this); the chart and summary cards are UTC-only even when the table is switched to local time; the history total and page are fetched in two queries, so a row added between them could shift a page slightly; Playwright tests are not part of CI; `/docs` needs internet for its assets.
 
 ## Future improvements
-Auth and per-patient authorization, pagination, Playwright tests, Alembic + PostgreSQL, local-time display toggle.
+Auth and per-patient authorization, Alembic + PostgreSQL.
 
 ## AI usage disclosure
 - **Claude** was used for initial project planning and implementation assistance. The backend modules, schema, frontend, tests, seed script, CI config and documentation in this repository were generated with Claude's assistance.

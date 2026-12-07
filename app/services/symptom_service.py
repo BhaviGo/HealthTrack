@@ -28,9 +28,16 @@ def create_symptom(
     )
 
 
-def get_history(conn: sqlite3.Connection, patient_id: str) -> list[dict]:
-    """Return the patient's full history in ascending order."""
-    return repo.list_symptoms(conn, patient_id)
+def get_history(
+    conn: sqlite3.Connection, patient_id: str, limit: int | None = None, offset: int = 0
+) -> list[dict]:
+    """Return the patient's history in ascending order (all rows unless limit is given)."""
+    return repo.list_symptoms(conn, patient_id, limit, offset)
+
+
+def count_history(conn: sqlite3.Connection, patient_id: str) -> int:
+    """Return the patient's total number of logs."""
+    return repo.count_symptoms(conn, patient_id)
 
 
 def get_trends(conn: sqlite3.Connection, patient_id: str, now: datetime) -> dict:

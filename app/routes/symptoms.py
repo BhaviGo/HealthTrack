@@ -1,6 +1,6 @@
 """HTTP endpoints for symptoms. Thin: validate, call the service, shape the response."""
 
-from fastapi import APIRouter, Path, Request, Response
+from fastapi import APIRouter, Path, Query, Request, Response
 
 from app.database import get_connection
 from app.schemas import (
@@ -42,10 +42,18 @@ def create_symptom(
 @router.get(
     "", response_model=list[SymptomOut], summary="Symptom history (oldest first)", responses=_errors
 )
-def list_symptoms(request: Request, patient_id: str = PatientPath) -> list[dict]:
-    """Return all of a patient's logs ordered by created_at, then id."""
+def list_symptoms(
+    request: Request,
+    response: Response,
+    patient_id: str = PatientPath,
+    limit: int | None = Query(None, ge=1, le=100, description="Page size (omit for all)"),
+    offset: int = Query(0, ge=0, description="Rows to skip"),
+) -> list[dict]:
+    """Return a patient's logs ordered by created_at, then id. Total is in X-Total-Count."""
     with get_connection(request.app.state.db_path) as conn:
-        return symptom_service.get_history(conn, patient_id)
+        rows = symptom_service.get_history(conn, patient_id, limit, offset)
+        response.headers["X-Total-Count"] = str(symptom_service.count_history(conn, patient_id))
+    return rows
 
 
 @router.get(

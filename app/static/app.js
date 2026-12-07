@@ -2,8 +2,13 @@
 "use strict";
 
 const MAX_LEN = 500;
+const PAGE_SIZE = 10;
 const $ = (id) => document.getElementById(id);
-const state = { patient: "PAT001", submitting: false, chart: null, trends: null };
+const state = {
+  patient: "PAT001", submitting: false, chart: null, trends: null,
+  page: null,        // null = "jump to the newest (last) page" on the next load
+  totalLogs: 0, rows: [], tz: "utc",
+};
 
 /** Severity wording is self-reported intensity, not clinical urgency. */
 function severityInfo(value) {
@@ -12,8 +17,7 @@ function severityInfo(value) {
   return { label: "Strong", cls: "high" };
 }
 
-/** fetch wrapper: throws an Error with .kind = network | server | validation | invalid. */
-async function api(path, options) {
+async function apiRaw(path, options) {
   let response;
   try {
     response = await fetch(path, options);
@@ -30,25 +34,43 @@ async function api(path, options) {
     throw Object.assign(new Error("The server had a problem. Please try again."), { kind: "server" });
   }
   if (body === null) throw Object.assign(new Error("Unexpected response from the server."), { kind: "invalid" });
-  return body;
+  return { body, response };
 }
-
+async function api(path, options) { return (await apiRaw(path, options)).body; }
 const base = () => `/api/patients/${encodeURIComponent(state.patient)}/symptoms`;
 
 /* ---------- rendering ---------- */
-function renderHistory(rows) {
-  if (!Array.isArray(rows)) throw Object.assign(new Error("Unexpected history format."), { kind: "invalid" });
+/* ---------- time display (storage and chart stay UTC; only the table can switch) ---------- */
+function formatMoment(iso) {
+  if (state.tz === "local") {
+    const d = new Date(String(iso).replace(/(\.\d{3})\d*Z$/, "$1Z")); // trim microseconds for JS Date
+    if (!Number.isNaN(d.getTime())) {
+      return { date: d.toLocaleDateString("en-CA"), time: d.toLocaleTimeString("en-GB") };
+    }
+  }
+  const [date, time] = String(iso).replace("Z", "").split("T");
+  return { date, time: (time || "").slice(0, 8) };
+}
+
+/* ---------- history rendering + paging ---------- */
+function totalPages() { return Math.max(1, Math.ceil(state.totalLogs / PAGE_SIZE)); }
+
+function drawHistory() {
+  const rows = state.rows;
+  const label = state.tz === "local" ? "local" : "UTC";
+  $("th-date").textContent = `Date (${label})`;
+  $("th-time").textContent = `Time (${label})`;
+  $("tz-note").textContent = `Times shown in ${state.tz === "local" ? "your local time" : "UTC"}.`;
   $("history-loading").hidden = true;
-  $("history-empty").hidden = rows.length > 0;
+  $("history-empty").hidden = state.totalLogs > 0 || rows.length > 0;
   $("history-wrap").hidden = rows.length === 0;
   const tbody = $("history-body");
   tbody.replaceChildren();
   for (const row of rows) {
     const tr = document.createElement("tr");
-    const [date, time] = String(row.created_at).replace("Z", "").split("T");
+    const { date, time } = formatMoment(row.created_at);
     const info = severityInfo(row.severity);
-    const cells = [row.id, date, (time || "").slice(0, 8), row.description];
-    cells.forEach((text, i) => {
+    [row.id, date, time, row.description].forEach((text, i) => {
       const td = document.createElement("td");
       td.textContent = String(text);
       if (i === 3) td.className = "desc";
@@ -62,6 +84,36 @@ function renderHistory(rows) {
     tr.appendChild(sev);
     tbody.appendChild(tr);
   }
+  const pages = totalPages();
+  $("pager").hidden = state.totalLogs <= PAGE_SIZE;
+  $("page-label").textContent = `Page ${state.page} of ${pages} · ${state.totalLogs} entries`;
+  $("prev-page").disabled = state.page <= 1;
+  $("next-page").disabled = state.page >= pages;
+}
+
+function renderHistory(rows) {
+  if (!Array.isArray(rows)) throw Object.assign(new Error("Unexpected history format."), { kind: "invalid" });
+  state.rows = rows;
+  drawHistory();
+}
+
+function readTotal(response, fallback) {
+  const header = response.headers.get("X-Total-Count");
+  const value = header === null ? NaN : Number(header);
+  return Number.isFinite(value) ? value : fallback;
+}
+
+/** Loads the current page. On first load (page === null) it finds the last page so the newest entries show. */
+async function loadHistory() {
+  if (state.page === null) {
+    const probe = await apiRaw(`${base()}?limit=1`);
+    state.totalLogs = readTotal(probe.response, 0);
+    state.page = totalPages();
+  }
+  const offset = (state.page - 1) * PAGE_SIZE;
+  const { body, response } = await apiRaw(`${base()}?limit=${PAGE_SIZE}&offset=${offset}`);
+  state.totalLogs = readTotal(response, Array.isArray(body) ? body.length : 0);
+  return body;
 }
 
 function renderTrends(data) {
@@ -129,7 +181,7 @@ $("export-btn").addEventListener("click", () => {
   window.location.href = `${base()}/export.xlsx`;
 });  const problems = [];
   $("history-loading").hidden = false;
-  const [history, trends] = await Promise.allSettled([api(base()), api(`${base()}/trends`)]);
+  const [history, trends] = await Promise.allSettled([loadHistory(), api(`${base()}/trends`)]);
   try {
     if (history.status === "rejected") throw history.reason;
     renderHistory(history.value);
@@ -209,6 +261,7 @@ async function onSubmit(event) {
   if (saved) {
     // The insert succeeded; a refresh failure is reported separately and must not look like a failed save.
     setStatus("Symptom saved.", true);
+    state.page = null; // jump to the newest page
     const ok = await refresh();
     if (!ok) setStatus("Symptom saved, but the dashboard could not refresh. Use Retry above.", true);
   }
@@ -219,9 +272,16 @@ $("description").addEventListener("input", updateCounter);
 $("severity").addEventListener("input", updateSeverityOutput);
 $("patient-select").addEventListener("change", (e) => {
   state.patient = e.target.value;
+  state.page = null;
   $("form-status").hidden = true;
   refresh();
 });
+$("tz-select").addEventListener("change", (e) => {
+  state.tz = e.target.value === "local" ? "local" : "utc";
+  drawHistory(); // re-render from cached rows, no network call
+});
+$("prev-page").addEventListener("click", () => { if (state.page > 1) { state.page -= 1; refresh(); } });
+$("next-page").addEventListener("click", () => { if (state.page < totalPages()) { state.page += 1; refresh(); } });
 updateCounter();
 updateSeverityOutput();
 refresh();

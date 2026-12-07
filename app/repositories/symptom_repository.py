@@ -19,14 +19,24 @@ def insert_symptom(
     return dict(row)
 
 
-def list_symptoms(conn: sqlite3.Connection, patient_id: str) -> list[dict]:
-    """Return a patient's logs oldest-first; id breaks timestamp ties."""
+def list_symptoms(
+    conn: sqlite3.Connection, patient_id: str, limit: int | None = None, offset: int = 0
+) -> list[dict]:
+    """Return a patient's logs oldest-first (id breaks ties); optional LIMIT/OFFSET paging."""
     rows = conn.execute(
         "SELECT id, patient_id, description, severity, created_at FROM symptom_logs "
-        "WHERE patient_id = ? ORDER BY created_at ASC, id ASC",
-        (patient_id,),
+        "WHERE patient_id = ? ORDER BY created_at ASC, id ASC LIMIT ? OFFSET ?",
+        (patient_id, -1 if limit is None else limit, offset),  # -1 means "no limit" in SQLite
     ).fetchall()
     return [dict(row) for row in rows]
+
+
+def count_symptoms(conn: sqlite3.Connection, patient_id: str) -> int:
+    """Return how many logs a patient has."""
+    row = conn.execute(
+        "SELECT COUNT(*) FROM symptom_logs WHERE patient_id = ?", (patient_id,)
+    ).fetchone()
+    return row[0]
 
 
 def daily_aggregates(
