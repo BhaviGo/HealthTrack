@@ -70,3 +70,14 @@ def export_symptoms(request: Request, patient_id: str = PatientPath) -> Response
         media_type="text/csv; charset=utf-8",
         headers={"Content-Disposition": f'attachment; filename="healthtrack_{patient_id}.csv"'},
     )
+
+@router.get("/export.xlsx", summary="Download symptom history as Excel", responses=_errors)
+def export_symptoms_xlsx(request: Request, patient_id: str = PatientPath) -> Response:
+    """Return the patient's history (oldest first) as an .xlsx attachment."""
+    with get_connection(request.app.state.db_path) as conn:
+        rows = symptom_service.get_history(conn, patient_id)
+    return Response(
+        content=symptom_service.build_xlsx(rows),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="healthtrack_{patient_id}.xlsx"'},
+    )

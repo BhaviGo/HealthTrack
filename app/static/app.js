@@ -125,8 +125,9 @@ function showPanelError(messages) {
 }
 
 async function refresh() {
-  $("export-link").href = `${base()}/export`;
-  const problems = [];
+$("export-btn").addEventListener("click", () => {
+  window.location.href = `${base()}/export.xlsx`;
+});  const problems = [];
   $("history-loading").hidden = false;
   const [history, trends] = await Promise.allSettled([api(base()), api(`${base()}/trends`)]);
   try {
