@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HealthTrack · Symptom tracker (demo)</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f766e'/%3E%3Cpath d='M3 12h4l2-5 3 10 2-5h7' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 24 24" aria-hidden="true"><rect width="24" height="24" rx="6"/><path d="M3 12h4l2-5 3 10 2-5h7"/></svg>
+      <div>
+        <span class="wordmark">HealthTrack</span>
+        <span class="tagline">Track symptoms. Share a clearer story.</span>
+      </div>
+    </div>
+    <div class="patient">
+      <label for="patient-select">Demo patient</label>
+      <select id="patient-select">
+        <option value="PAT001">PAT001</option>
+        <option value="PAT002">PAT002</option>
+      </select>
+      <span class="demo-badge">Demonstration app · fictional data</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="welcome">
+      <h1>Your health overview</h1>
+      <p>Noting what you feel and how strong it is helps you spot patterns and gives your care team specifics to discuss.</p>
+    </section>
+
+    <div id="panel-error" class="notice notice-error" role="alert" hidden></div>
+
+    <section class="summary" aria-label="Summary for the last 30 days (UTC)">
+      <div class="stat"><span class="stat-label">Logs, last 30 days</span><span class="stat-value" id="stat-total">–</span></div>
+      <div class="stat"><span class="stat-label">Average severity</span><span class="stat-value" id="stat-average">–</span></div>
+      <div class="stat"><span class="stat-label">Highest severity</span><span class="stat-value" id="stat-highest">–</span></div>
+    </section>
+
+    <div class="grid">
+      <section class="panel" aria-labelledby="form-title">
+        <h2 id="form-title">Log a symptom</h2>
+        <form id="symptom-form" novalidate>
+          <label for="description">What are you experiencing?</label>
+          <textarea id="description" rows="4" maxlength="600" placeholder="e.g. Dull headache behind the eyes since this morning" aria-describedby="description-count description-error"></textarea>
+          <div class="field-meta">
+            <span id="description-error" class="field-error" role="alert"></span>
+            <span id="description-count" class="counter">0 / 500</span>
+          </div>
+
+          <label for="severity">How strong is it? <output id="severity-output" class="severity-output">5 · Moderate</output></label>
+          <input type="range" id="severity" min="1" max="10" step="1" value="5" aria-describedby="severity-scale">
+          <div id="severity-scale" class="scale"><span>1 Very mild</span><span>5 Moderate</span><span>10 Very strong</span></div>
+          <p class="hint">Severity is your own rating of how strong a symptom feels. It is not a medical assessment.</p>
+
+          <button type="submit" id="submit-btn" class="btn"><span class="spinner" hidden></span><span id="submit-label">Save symptom</span></button>
+          <div id="form-status" class="notice" role="status" hidden></div>
+        </form>
+      </section>
+
+      <section class="panel" aria-labelledby="chart-title">
+        <h2 id="chart-title">Average daily severity</h2>
+        <p class="sub" id="chart-range">Last 30 days (UTC)</p>
+        <div class="chart-wrap" id="chart-wrap">
+          <canvas id="chart" role="img" aria-label="Line chart of average daily symptom severity over the last 30 days"></canvas>
+          <p id="chart-empty" class="empty" hidden>No symptoms logged in the last 30 days. Your trend will appear here after your first entry.</p>
+        </div>
+        <p id="chart-summary" class="sub"></p>
+      </section>
+    </div>
+
+    <section class="panel" aria-labelledby="history-title">
+      <h2 id="history-title">Symptom history</h2>
+      <p class="sub">Oldest first, newest at the bottom. Times are UTC.</p>
+      <a id="export-link" class="btn btn-secondary" href="#" download>Download CSV</a>
+      <p id="history-loading" class="empty">Loading history…</p>
+      <p id="history-empty" class="empty" hidden>Nothing logged yet. Use the form to add your first symptom.</p>
+      <div class="table-scroll" id="history-wrap" hidden>
+        <table>
+          <thead><tr><th>#</th><th>Date (UTC)</th><th>Time (UTC)</th><th>Symptom</th><th>Severity</th></tr></thead>
+          <tbody id="history-body"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>HealthTrack is a demonstration symptom-tracking application and does not provide medical diagnosis or treatment recommendations.</footer>
+
+  <script src="/static/vendor/chart.umd.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>
