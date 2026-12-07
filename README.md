@@ -105,13 +105,13 @@ No authentication; body cap relies on Content-Length; the CSV has no UTF-8 BOM, 
 Auth and per-patient authorization, Alembic + PostgreSQL.
 
 ## AI usage disclosure
-- **Claude** was used for initial project planning and implementation assistance. The backend modules, schema, frontend, tests, seed script, CI config and documentation in this repository were generated with Claude's assistance.
-- **ChatGPT** was used for architecture review, improved planning and preparation of the implementation requirements.
-- Developer section (to be completed by the developer after review; nothing here is asserted on their behalf):
-  - Code I reviewed and understood: `[TODO]`
-  - Changes I made myself: `[TODO]`
-  - Tests I ran locally and results: `[TODO]`
-  - Parts I verified in a real browser: `[TODO]`
+- **Claude** was used for project planning and implementation assistance throughout. It generated the initial backend modules, SQL schema, frontend, tests, seed script, CI workflow and documentation. In later steps it also provided the CSV and Excel export, history pagination, the local-time toggle for the history table, the Playwright browser tests, the fix for a Ruff import-order failure, and troubleshooting help. Claude ran Ruff and the Pytest/Playwright suites in its own sandbox while generating these. Those runs are not a substitute for my own.
+- **ChatGPT** was used for architecture review, improved planning and preparation of the implementation requirements. It did not write code that is in this repository.
+- **What I did myself:**
+  - I made the Excel export, the pagination changes and the time-toggle changes (repository, service, routes, `app.js`, `index.html`, `styles.css`). I added `openpyxl` to `requirements.txt`.
+  - I debugged problems that came up. The first Excel download button saved an HTML page, so I replaced the link with a button and a click handler. The history table showed all 25 records instead of 10 per page, which showed the backend pagination edits were missing, so I added them. GitHub Actions failed on Ruff import ordering, which I fixed.
+  - I ran Ruff, the Pytest suite and the Playwright tests locally. My first Playwright run failed because `pytest-playwright` was not installed, so I installed it. Before those fixes, CI had failed on the Ruff import-order check.
+  - I ran the dashboard in a browser with the seeded demo data. I checked the history table and pagination, and used the browser developer tools while debugging the Excel button. I confirmed that gaps in the `#` column are the other demo patient's record IDs.
 
-## Demo video
-`[TODO: add link]`
+
+
